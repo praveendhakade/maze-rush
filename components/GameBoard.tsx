@@ -256,7 +256,7 @@ export default function GameBoard({
       <div className="flex flex-col items-center justify-center h-full text-center">
         <h2 className="text-2xl font-bold text-white mb-4">Disconnected</h2>
         <p className="text-gray-400 mb-6">
-          Reconnecting will preserve your slot for 20 seconds.
+          Could not connect to the room. Please try refreshing.
         </p>
         <button
           onClick={reconnect}
@@ -268,7 +268,14 @@ export default function GameBoard({
     );
   }
 
-  if (!room || roomStatus !== 'racing') return null;
+  if (!room || roomStatus !== 'racing') {
+    return (
+      <div className="flex flex-col items-center justify-center h-full">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-green-500"></div>
+        <p className="mt-4 text-gray-400">Loading race…</p>
+      </div>
+    );
+  }
 
   const canvasWidth = maze.width * CELL_SIZE;
   const canvasHeight = maze.height * CELL_SIZE;

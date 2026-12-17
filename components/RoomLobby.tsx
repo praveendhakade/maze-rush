@@ -34,7 +34,31 @@ export default function RoomLobby({
   }, [room, playerId]);
 
   // If race has started, this component should not render (GameBoard takes over)
-  if (!room || room.status === 'racing') return null;
+  if (!room) {
+    if (wsStatus === 'disconnected') {
+      return (
+        <div className="flex flex-col items-center justify-center h-full text-center">
+          <h2 className="text-2xl font-bold text-white mb-4">Disconnected</h2>
+          <p className="text-gray-400 mb-6">
+            Could not connect to the room. Please try refreshing.
+          </p>
+          <button
+            onClick={reconnect}
+            className="px-6 py-2 rounded bg-green-600 hover:bg-green-500 text-white font-semibold"
+          >
+            Reconnect
+          </button>
+        </div>
+      );
+    }
+    return (
+      <div className="flex flex-col items-center justify-center h-full">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-green-500"></div>
+        <p className="mt-4 text-gray-400">Joining room…</p>
+      </div>
+    );
+  }
+  if (room.status === 'racing') return null;
 
   const connectedPlayers = Object.values(room.players).filter(
     (p) => !p.disconnectedAt
