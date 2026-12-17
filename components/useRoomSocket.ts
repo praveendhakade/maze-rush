@@ -82,12 +82,14 @@ export function useRoomSocket(
       );
     };
 
-    ws.onclose = () => {
+    ws.onclose = (event) => {
+      console.log('WebSocket closed:', event.code, event.reason);
       setStatus('disconnected');
       wsRef.current = null;
     };
 
-    ws.onerror = () => {
+    ws.onerror = (event) => {
+      console.error('WebSocket error:', event);
       setStatus('disconnected');
     };
 

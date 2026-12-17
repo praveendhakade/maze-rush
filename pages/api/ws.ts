@@ -153,6 +153,7 @@ async function handleJoin(
   playerId: string,
   name: string
 ) {
+  console.log(`[WS] handleJoin: room=${roomId} player=${playerId} name=${name}`);
   let room = await getRoom(roomId);
   const isReconnect = Boolean(room && room.players[playerId]);
 
@@ -311,6 +312,8 @@ export default async function handler(
       const roomId = url.searchParams.get('room') || 'default';
       const playerId = url.searchParams.get('player') || 'anon';
 
+      console.log(`[WS] New connection: room=${roomId} player=${playerId}`);
+
       ws.send(
         JSON.stringify({ type: 'connected', room: roomId, player: playerId })
       );
@@ -318,6 +321,7 @@ export default async function handler(
       ws.on('message', async (raw: Buffer) => {
         try {
           const parsed = JSON.parse(raw.toString());
+          console.log(`[WS] Message from ${playerId}: ${parsed.type}`);
           await handleMessage(ws, parsed);
         } catch {
           ws.send(JSON.stringify({ type: 'error', error: 'Invalid message format' }));
@@ -325,6 +329,7 @@ export default async function handler(
       });
 
       ws.on('close', () => {
+        console.log(`[WS] Connection closed: room=${roomId} player=${playerId}`);
         const rid = wsRoomId.get(ws);
         const pid = wsPlayerId.get(ws);
         if (rid && pid) {
@@ -339,7 +344,7 @@ export default async function handler(
       });
 
       ws.on('error', (err: Error) => {
-        console.error('WebSocket error:', err);
+        console.error(`[WS] Error room=${roomId} player=${playerId}:`, err);
         const rid = wsRoomId.get(ws);
         const pid = wsPlayerId.get(ws);
         if (rid && pid) {
