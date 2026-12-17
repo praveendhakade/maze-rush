@@ -1,9 +1,12 @@
 import { Redis } from "@upstash/redis";
 
-export const redis = new Redis({
-  url: process.env.KV_REST_API_URL!,
-  token: process.env.KV_REST_API_TOKEN!,
-});
+const KV_REST_API_URL = process.env.KV_REST_API_URL;
+const KV_REST_API_TOKEN = process.env.KV_REST_API_TOKEN;
+
+export const redis = KV_REST_API_TOKEN && KV_REST_API_URL ? new Redis({
+  url: KV_REST_API_URL,
+  token: KV_REST_API_TOKEN,
+}) : Redis.fromEnv();
 
 /**
  * Room state key pattern: room:{roomId}
