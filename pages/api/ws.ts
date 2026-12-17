@@ -26,10 +26,16 @@
 import type { ServerResponse, IncomingMessage } from 'http';
 import { WebSocketServer, WebSocket } from 'ws';
 import {
-  redis,
+  getRedis,
   broadcastChannel,
   healthCheck,
 } from '@/lib/redis';
+
+function ensureRedis() {
+  const r = getRedis();
+  if (!r) throw new Error("Redis not initialized — missing credentials");
+  return r;
+}
 import {
   getRoom,
   saveRoom,
@@ -86,7 +92,7 @@ function broadcastToRoom(roomId: string, message: string) {
 async function publishState(roomId: string) {
   const room = await getRoom(roomId);
   if (!room) return;
-  await redis.publish(
+  await ensureRedis().publish(
     broadcastChannel(roomId),
     JSON.stringify({ type: 'state', room })
   );
@@ -99,7 +105,7 @@ async function ensureSubscriber(roomId: string) {
   const channel = broadcastChannel(roomId);
 
   try {
-    const subscriber = await redis.subscribe(channel);
+    const subscriber = await ensureRedis().subscribe(channel);
     subscriber.on('message', (event: { channel: string; message: unknown }) => {
       const payload =
         typeof event.message === 'string'

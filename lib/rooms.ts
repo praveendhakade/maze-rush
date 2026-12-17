@@ -1,4 +1,15 @@
-import { redis, roomKey, broadcastChannel, publicLobbiesKey } from './redis';
+import {
+  getRedis,
+  roomKey,
+  broadcastChannel,
+  publicLobbiesKey,
+} from './redis';
+
+function ensureRedis() {
+  const r = getRedis();
+  if (!r) throw new Error("Redis not initialized — missing credentials");
+  return r;
+}
 import { generateFairMaze, type Maze } from './maze';
 
 export type RoomStatus = 'waiting' | 'countdown' | 'racing' | 'finished';
@@ -93,10 +104,10 @@ export function newRoom(roomId: string, hostId: string, hostName: string): RoomS
 /** Persist a room to Redis and update the public lobby index. */
 export async function saveRoom(room: RoomState): Promise<void> {
   room.updatedAt = Date.now();
-  await redis.set(roomKey(room.roomId), JSON.stringify(room));
+  await ensureRedis().set(roomKey(room.roomId), JSON.stringify(room));
 
   if (room.status === 'waiting') {
-    await redis.hset(publicLobbiesKey, {
+    await ensureRedis().hset(publicLobbiesKey, {
       [room.roomId]: JSON.stringify({
         playerCount: Object.keys(room.players).length,
         maxPlayers: room.maxPlayers,
@@ -104,13 +115,13 @@ export async function saveRoom(room: RoomState): Promise<void> {
       }),
     });
   } else {
-    await redis.hdel(publicLobbiesKey, room.roomId);
+    await ensureRedis().hdel(publicLobbiesKey, room.roomId);
   }
 }
 
 /** Get a room from Redis, cleaning up stale disconnections lazily. */
 export async function getRoom(roomId: string): Promise<RoomState | null> {
-  const raw = await redis.get<string>(roomKey(roomId));
+  const raw = await ensureRedis().get<string>(roomKey(roomId));
   if (!raw) return null;
   const room = JSON.parse(raw) as RoomState;
   return cleanupStaleDisconnections(room);
@@ -231,7 +242,7 @@ export async function clearDisconnected(roomId: string, playerId: string): Promi
 
 /** List public waiting lobbies for Quick Play. */
 export async function listPublicLobbies(): Promise<Record<string, string>> {
-  const data = await redis.hgetall<Record<string, string>>(publicLobbiesKey);
+  const data = await ensureRedis().hgetall<Record<string, string>>(publicLobbiesKey);
   return data || {};
 }
 
